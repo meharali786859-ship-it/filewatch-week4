@@ -1,0 +1,30 @@
+# Byte-compiled / Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Runtime logs, local event DB & HMAC secrets
+filewatch.log
+filewatch_events.db
+*.db-journal
+*.db-wal
+*.db-shm
+filewatch.key
+*.key
+baseline.json.sig
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

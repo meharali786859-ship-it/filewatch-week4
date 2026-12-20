@@ -1,0 +1,2 @@
+FileWatch Week 2 sample root note.
+Used to verify SHA-256 baseline and integrity checks.

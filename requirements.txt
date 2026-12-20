@@ -1,0 +1,11 @@
+# Core FileWatch polling, logging, fnmatch, HMAC, and SQLite use only the Python Standard Library.
+# Optional: install watchdog for event-driven `--watchdog` mode:
+watchdog>=4.0
+
+# Reporting & Streamlit dashboard (Week 4):
+pandas>=2.2
+streamlit>=1.40
+altair>=5.0
+
+# Test runner:
+pytest>=8.0

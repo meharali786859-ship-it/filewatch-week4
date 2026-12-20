@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FileWatch Integrity Report</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162033;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 28px 18px 48px;
+    }
+    .container { max-width: 1080px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px 28px;
+      margin-bottom: 20px;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: 1.65rem; letter-spacing: -0.02em; }
+    h2 { margin: 0 0 14px; font-size: 1.1rem; color: #e2e8f0; }
+    .meta {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .status-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .status-clean { background: rgba(16,185,129,0.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+    .status-warn { background: rgba(245,158,11,0.18); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
+    .status-critical { background: rgba(225,29,72,0.22); color: #fda4af; border: 1px solid rgba(225,29,72,0.5); }
+    .notice {
+      background: rgba(56,189,248,0.1);
+      border: 1px solid rgba(56,189,248,0.3);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      color: #bae6fd;
+      margin-bottom: 20px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .kpi .label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .value { font-size: 1.85rem; font-weight: 700; margin-top: 4px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      overflow-x: auto;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; background: var(--surface-alt); white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .nowrap { white-space: nowrap; }
+    .details { color: #cbd5e1; word-break: break-word; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.83rem;
+      color: #e2e8f0;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .badge-added { background: rgba(16,185,129,0.18); color: #6ee7b7; }
+    .badge-modified { background: rgba(245,158,11,0.18); color: #fcd34d; }
+    .badge-deleted { background: rgba(239,68,68,0.18); color: #fca5a5; }
+    .badge-critical { background: rgba(225,29,72,0.28); color: #fda4af; }
+    .badge-error { background: rgba(168,85,247,0.22); color: #d8b4fe; }
+    .badge-warn { background: rgba(59,130,246,0.22); color: #93c5fd; }
+    .badge-system { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 165px 1fr 48px;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .bar-track {
+      height: 12px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .bar-value { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .empty { color: var(--muted); font-style: italic; margin: 4px 0; }
+    footer { text-align: center; color: var(--muted); font-size: 0.82rem; margin-top: 24px; }
+    @media print {
+      body { background: #ffffff; color: #0f172a; padding: 0; }
+      header, .card, .kpi { background: #ffffff; border-color: #cbd5e1; color: #0f172a; }
+      code, .details, h2, th { color: #0f172a; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <h1>FileWatch Integrity Report</h1>
+        <span class="status-pill status-critical">CRITICAL — BASELINE TAMPERING DETECTED</span>
+      </div>
+      <div class="meta">
+        <span><strong>Generated:</strong> 2026-12-20 15:45:19</span>
+        <span><strong>Source:</strong> <code>filewatch_events.db</code></span>
+        <span><strong>Baseline:</strong> <code>baseline.json</code></span>
+        <span><strong>Window:</strong> 2026-12-19 09:12:14 &rarr; 2026-12-20 14:22:18</span>
+      </div>
+    </header>
+
+    <div class="notice">
+      <strong>Ethical &amp; Legal Notice:</strong> Only monitor folders and systems you own or have explicit written authorization to test.
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">Security Events</div><div class="value">16</div></div>
+      <div class="kpi"><div class="label">Added</div><div class="value" style="color:#34d399;">5</div></div>
+      <div class="kpi"><div class="label">Modified</div><div class="value" style="color:#fbbf24;">6</div></div>
+      <div class="kpi"><div class="label">Deleted</div><div class="value" style="color:#f87171;">2</div></div>
+      <div class="kpi"><div class="label">Baseline Tampered</div><div class="value" style="color:#fb7185;">1</div></div>
+      <div class="kpi"><div class="label">Scan Errors</div><div class="value" style="color:#c084fc;">2</div></div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h2>Counts by Event Type</h2>
+        
+                <div class="bar-row">
+                  <div class="bar-label"><span class="badge badge-modified">MODIFIED</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:100.0%;background:#f59e0b;"></div></div>
+                  <div class="bar-value">6</div>
+                </div>
+
+                <div class="bar-row">
+                  <div class="bar-label"><span class="badge badge-added">ADDED</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:83.3%;background:#10b981;"></div></div>
+                  <div class="bar-value">5</div>
+                </div>
+
+                <div class="bar-row">
+                  <div class="bar-label"><span class="badge badge-deleted">DELETED</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:33.3%;background:#ef4444;"></div></div>
+                  <div class="bar-value">2</div>
+                </div>
+
+                <div class="bar-row">
+                  <div class="bar-label"><span class="badge badge-critical">BASELINE_TAMPERED</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:16.7%;background:#be123c;"></div></div>
+                  <div class="bar-value">1</div>
+                </div>
+
+                <div class="bar-row">
+                  <div class="bar-label"><span class="badge badge-warn">DISAPPEARED</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:16.7%;background:#3b82f6;"></div></div>
+                  <div class="bar-value">1</div>
+                </div>
+
+                <div class="bar-row">
+                  <div class="bar-label"><span class="badge badge-error">PERMISSION_ERROR</span></div>
+                  <div class="bar-track"><div class="bar-fill" style="width:16.7%;background:#a855f7;"></div></div>
+                  <div class="bar-value">1</div>
+                </div>
+      </div>
+      <div class="card">
+        <h2>Most Affected Files</h2>
+        <table><thead><tr><th>File Path</th><th class='num'>Events</th><th>Last Seen</th></tr></thead><tbody><tr><td><code>config/settings.ini</code></td><td class='num'>3</td><td><code>2026-12-20 13:15:22</code></td></tr><tr><td><code>logs/auth/login.log</code></td><td class='num'>2</td><td><code>2026-12-20 14:22:18</code></td></tr><tr><td><code>scripts/persist_check.sh</code></td><td class='num'>2</td><td><code>2026-12-20 13:44:12</code></td></tr><tr><td><code>reports/baseline_verified.txt</code></td><td class='num'>1</td><td><code>2026-12-20 14:08:30</code></td></tr><tr><td><code>logs/audit_20261220.log</code></td><td class='num'>1</td><td><code>2026-12-20 13:29:47</code></td></tr><tr><td><code>notes.txt</code></td><td class='num'>1</td><td><code>2026-12-19 11:19:44</code></td></tr><tr><td><code>logs/app.log</code></td><td class='num'>1</td><td><code>2026-12-19 10:40:11</code></td></tr><tr><td><code>notes_backup.txt</code></td><td class='num'>1</td><td><code>2026-12-19 10:05:33</code></td></tr><tr><td><code>config/secrets.env</code></td><td class='num'>1</td><td><code>2026-12-19 09:45:19</code></td></tr><tr><td><code>logs/temp_rotate.log</code></td><td class='num'>1</td><td><code>2026-12-19 09:28:41</code></td></tr></tbody></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Hourly Activity Breakdown</h2>
+      <table><thead><tr><th>Hour</th><th class='num'>ADDED</th><th class='num'>BASELINE_TAMPERED</th><th class='num'>DELETED</th><th class='num'>DISAPPEARED</th><th class='num'>MODIFIED</th><th class='num'>PERMISSION_ERROR</th><th class='num'>Total</th></tr></thead><tbody><tr><td class='nowrap'><code>2026-12-20 14:00</code></td><td class='num'>1</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td class='num'>1</td><td class='num'>0</td><td class='num'><strong>2</strong></td></tr><tr><td class='nowrap'><code>2026-12-20 13:00</code></td><td class='num'>1</td><td class='num'>0</td><td class='num'>1</td><td class='num'>0</td><td class='num'>1</td><td class='num'>0</td><td class='num'><strong>3</strong></td></tr><tr><td class='nowrap'><code>2026-12-19 11:00</code></td><td class='num'>1</td><td class='num'>1</td><td class='num'>0</td><td class='num'>0</td><td class='num'>1</td><td class='num'>0</td><td class='num'><strong>3</strong></td></tr><tr><td class='nowrap'><code>2026-12-19 10:00</code></td><td class='num'>1</td><td class='num'>0</td><td class='num'>1</td><td class='num'>0</td><td class='num'>2</td><td class='num'>0</td><td class='num'><strong>4</strong></td></tr><tr><td class='nowrap'><code>2026-12-19 09:00</code></td><td class='num'>1</td><td class='num'>0</td><td class='num'>0</td><td class='num'>1</td><td class='num'>1</td><td class='num'>1</td><td class='num'><strong>4</strong></td></tr></tbody></table>
+    </div>
+
+    <div class="card">
+      <h2>Change &amp; Alert History (Latest First)</h2>
+      <table><thead><tr><th>Timestamp</th><th>Event Type</th><th>Path</th><th>Details</th></tr></thead><tbody><tr><td class='nowrap'><code>2026-12-20 14:22:18</code></td><td><span class='badge badge-modified'>MODIFIED</span></td><td><code>logs/auth/login.log</code></td><td class='details'>4c9e18f3b21a70c5 -&gt; 88aa77bb66cc55dd</td></tr><tr><td class='nowrap'><code>2026-12-20 14:08:30</code></td><td><span class='badge badge-added'>ADDED</span></td><td><code>reports/baseline_verified.txt</code></td><td class='details'>sha256=d4e5f6a7b8c9d0e1</td></tr><tr><td class='nowrap'><code>2026-12-20 13:44:12</code></td><td><span class='badge badge-deleted'>DELETED</span></td><td><code>scripts/persist_check.sh</code></td><td class='details'>File removed</td></tr><tr><td class='nowrap'><code>2026-12-20 13:29:47</code></td><td><span class='badge badge-added'>ADDED</span></td><td><code>logs/audit_20261220.log</code></td><td class='details'>sha256=9a8b7c6d5e4f3a2b</td></tr><tr><td class='nowrap'><code>2026-12-20 13:15:22</code></td><td><span class='badge badge-modified'>MODIFIED</span></td><td><code>config/settings.ini</code></td><td class='details'>9f01a2b3c4d5e6f7 -&gt; 7ad5894ad70673b4</td></tr><tr><td class='nowrap'><code>2026-12-19 11:32:09</code></td><td><span class='badge badge-critical'>BASELINE_TAMPERED</span></td><td>-</td><td class='details'>Baseline integrity check failed (HMAC mismatch): &#x27;baseline.json&#x27; may have been tampered with!</td></tr><tr><td class='nowrap'><code>2026-12-19 11:19:44</code></td><td><span class='badge badge-modified'>MODIFIED</span></td><td><code>notes.txt</code></td><td class='details'>82c9ff5524a8040c -&gt; 1122334455667788</td></tr><tr><td class='nowrap'><code>2026-12-19 11:03:27</code></td><td><span class='badge badge-added'>ADDED</span></td><td><code>scripts/persist_check.sh</code></td><td class='details'>sha256=5f4dcc3b5aa765d6</td></tr><tr><td class='nowrap'><code>2026-12-19 10:40:11</code></td><td><span class='badge badge-deleted'>DELETED</span></td><td><code>logs/app.log</code></td><td class='details'>File removed</td></tr><tr><td class='nowrap'><code>2026-12-19 10:21:05</code></td><td><span class='badge badge-modified'>MODIFIED</span></td><td><code>config/settings.ini</code></td><td class='details'>2b82238bfacc528b -&gt; 9f01a2b3c4d5e6f7</td></tr><tr><td class='nowrap'><code>2026-12-19 10:18:52</code></td><td><span class='badge badge-modified'>MODIFIED</span></td><td><code>logs/auth/login.log</code></td><td class='details'>977cf33c1a774f6e -&gt; 4c9e18f3b21a70c5</td></tr><tr><td class='nowrap'><code>2026-12-19 10:05:33</code></td><td><span class='badge badge-added'>ADDED</span></td><td><code>notes_backup.txt</code></td><td class='details'>sha256=a1b2c3d4e5f60718</td></tr><tr><td class='nowrap'><code>2026-12-19 09:45:19</code></td><td><span class='badge badge-error'>PERMISSION_ERROR</span></td><td><code>config/secrets.env</code></td><td class='details'>[Errno 13] Permission denied: &#x27;config/secrets.env&#x27;</td></tr><tr><td class='nowrap'><code>2026-12-19 09:28:41</code></td><td><span class='badge badge-warn'>DISAPPEARED</span></td><td><code>logs/temp_rotate.log</code></td><td class='details'>File vanished during scan</td></tr><tr><td class='nowrap'><code>2026-12-19 09:14:08</code></td><td><span class='badge badge-added'>ADDED</span></td><td><code>config/ssh_override.conf</code></td><td class='details'>sha256=e3b0c44298fc1c14</td></tr><tr><td class='nowrap'><code>2026-12-19 09:12:14</code></td><td><span class='badge badge-modified'>MODIFIED</span></td><td><code>config/settings.ini</code></td><td class='details'>7ad5894ad70673b4 -&gt; 2b82238bfacc528b</td></tr></tbody></table>
+    </div>
+
+    <div class="card">
+      <h2>Known Limitations &amp; Mitigations</h2>
+      <table>
+        <thead><tr><th>Limitation</th><th>How to Reduce Risk</th></tr></thead>
+        <tbody><tr><td><strong>Attacker edits or replaces the baseline (baseline.json)</strong></td><td>Sign baselines with HMAC-SHA256 using an off-host key, store a read-only/WORM copy outside the monitored host, and alert immediately on signature mismatch.</td></tr><tr><td><strong>Local HMAC key or log file tampering (filewatch.key, filewatch.log)</strong></td><td>Keep signing keys in a secrets manager/KMS or separate server, restrict ACLs, and stream logs/events to a centralized append-only SIEM or remote syslog collector.</td></tr><tr><td><strong>Polling blind spots (fast edit-and-revert between scans)</strong></td><td>Prefer event-driven --watchdog mode for lower latency and pair with OS-level audit frameworks (Linux auditd, Windows Sysmon/ETW) or kernel-level FIM agents.</td></tr><tr><td><strong>Detection only (cannot block changes or identify the actor)</strong></td><td>Combine FileWatch with least-privilege file permissions, EDR, OS audit logs for user/process attribution, and tested offline backups for recovery.</td></tr><tr><td><strong>Alert fatigue and ignore-rule abuse</strong></td><td>Tune fnmatch patterns carefully, monitor filewatch.config.json itself for changes, and group/prioritize alerts for high-value paths (configs, keys, executables).</td></tr><tr><td><strong>Unauthenticated local dashboard or stopped monitor process</strong></td><td>Bind the Streamlit dashboard to 127.0.0.1, place any remote access behind TLS and authentication, and run the watcher as a supervised service with heartbeat alerts.</td></tr></tbody>
+      </table>
+    </div>
+
+    <footer>Generated by FileWatch &mdash; Python File Integrity Monitor (Week 4)</footer>
+  </div>
+</body>
+</html>
